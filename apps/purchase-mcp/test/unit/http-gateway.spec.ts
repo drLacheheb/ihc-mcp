@@ -40,31 +40,34 @@ function readFormBody(init: RequestInit | undefined): URLSearchParams {
 
 function handleReportRoute(url: URL): Response | null {
   if (url.pathname === '/TbApInvoice/MastersQuery') {
-    return jsonResponse({ Results: [{ Id: 8471, InvDocNum: 12, InvBF: 30 }] })
+    return jsonResponse({ MiniMasters: [{ Id: 8471, InvDocNum: 12, InvBF: 30 }] })
   }
   if (url.pathname === '/InventoryDailyTransactionsList/QueryMasters') {
-    return jsonResponse({ Results: [{ Id: 4401, DocumentNumber: 12, BoxFile: 30 }] })
+    return jsonResponse({ MiniMasters: [{ Id: 4401, Dn: 12, Bf: 30 }] })
   }
   if (url.pathname === '/Reporting/Report.aspx') {
     return new Response(
-      "<html><script>frRequestServer('FastReport.Export.axd?object=obj-abc');</script></html>",
+      "<html><script>frRequestServer('FastReport.Export.axd?previewobject=prev-xyz');</script></html>",
       { status: 200, headers: { 'content-type': 'text/html' } }
     )
   }
   if (url.pathname === '/Reporting/FastReport.Export.axd') {
     if (url.searchParams.get('export_pdf') === '1') {
-      return new Response('%PDF-1.4\n%ERP-PDF\n%%EOF', {
-        status: 200,
-        headers: { 'content-type': 'application/pdf' }
+      return new Response(null, {
+        status: 302,
+        headers: { location: '/FastReport.Export.axd?ID=dl-99&displayinline=False' }
       })
     }
     return new Response(
-      "window.open('FastReport.Export.axd?previewobject=prev-xyz&export_pdf=1')",
-      {
-        status: 200,
-        headers: { 'content-type': 'text/html' }
-      }
+      "window.open('FastReport.Export.axd?previewobject=prev-xyz&export_pdf=1&s=2503')",
+      { status: 200, headers: { 'content-type': 'text/html' } }
     )
+  }
+  if (url.pathname === '/FastReport.Export.axd' && url.searchParams.get('ID') === 'dl-99') {
+    return new Response('%PDF-1.5\n%ERP-PDF\n%%EOF', {
+      status: 200,
+      headers: { 'content-type': 'application/pdf' }
+    })
   }
   return null
 }
@@ -113,7 +116,9 @@ function handleLogOnRoute(
   }
   onPost()
   const params = readFormBody(init)
-  const valid = params.get('userName') === 'buyer1' && params.get('password') === 'ok-pass'
+  const validFlags = params.get('rememberMe') === '1' && params.get('usingAD') === '0'
+  const valid =
+    validFlags && params.get('userName') === 'buyer1' && params.get('password') === 'ok-pass'
   return valid
     ? jsonResponse({ status: true }, { 'set-cookie': 'ERP_SessionId=auth-999; Path=/' })
     : jsonResponse({ status: false, message: 'Invalid user name or password' })
@@ -233,7 +238,7 @@ describe('HttpErpGateway', () => {
       recordId: invId ?? 0,
       language: 'fr'
     })
-    expect(new TextDecoder().decode(bytes)).toContain('%PDF-1.4')
+    expect(new TextDecoder().decode(bytes)).toContain('%PDF-1.5')
 
     const outDir = await mkdtemp(join(tmpdir(), 'ihc-pdf-'))
     tempDirs.push(outDir)

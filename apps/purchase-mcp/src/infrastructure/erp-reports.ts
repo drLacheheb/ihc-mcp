@@ -10,7 +10,7 @@ import type { InvoicePdfDocumentType, ReportLanguage } from '../domain'
 
 function extractFirstRow(raw: unknown): Record<string, unknown> | null {
   const obj = asObjectOrNull(raw)
-  const list = obj ? asArray(obj.Results ?? obj.Data ?? obj.rows) : asArray(raw)
+  const list = obj ? asArray(obj.MiniMasters ?? obj.Results ?? obj.Data ?? obj.rows) : asArray(raw)
   return asObjectOrNull(list[0])
 }
 

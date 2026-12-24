@@ -23,6 +23,7 @@ export interface RawRequestOptions {
   readonly params?: Record<string, string | number | undefined> | undefined
   readonly formBody?: string | undefined
   readonly accept?: string | undefined
+  readonly followRedirects?: boolean | undefined
   readonly context: string
 }
 
@@ -103,8 +104,8 @@ export class ErpHttpSession {
     const body = new URLSearchParams({
       userName: this.username,
       password: this.password,
-      rememberMe: 'true',
-      usingAD: 'false',
+      rememberMe: '1',
+      usingAD: '0',
       returnUrl: ''
     }).toString()
     const loginResp = await this.rawFetch(`${this.baseUrl}/Account/LogOn`, {
@@ -163,12 +164,34 @@ export class ErpHttpSession {
     return parseErpJson(resp, opts.context)
   }
 
+  private async followNonLoginRedirects(
+    initial: Response,
+    headers: Record<string, string>
+  ): Promise<Response> {
+    let resp = initial
+    for (let hop = 0; hop < 5; hop += 1) {
+      if (resp.status < 300 || resp.status >= 400 || isLoginRedirect(resp)) {
+        return resp
+      }
+      const loc = resp.headers.get('location')
+      if (!loc) {
+        return resp
+      }
+      const nextUrl = new URL(loc, `${this.baseUrl}/`).href
+      resp = await this.rawFetch(nextUrl, { method: 'GET', headers })
+    }
+    return resp
+  }
+
   async requestRaw(opts: RawRequestOptions): Promise<RawHttpResult> {
     const headers: Record<string, string> = { Accept: opts.accept ?? '*/*' }
     if (opts.formBody !== undefined) {
       headers['Content-Type'] = 'application/x-www-form-urlencoded; charset=UTF-8'
     }
-    const resp = await this.sendAuthenticated(opts, headers)
+    let resp = await this.sendAuthenticated(opts, headers)
+    if (opts.followRedirects) {
+      resp = await this.followNonLoginRedirects(resp, headers)
+    }
     const buffer = await resp.arrayBuffer()
     return {
       status: resp.status,

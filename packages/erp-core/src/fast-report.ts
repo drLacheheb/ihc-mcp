@@ -10,8 +10,9 @@ export interface FastReportPdfRequest {
   readonly language?: FastReportLanguage | undefined
 }
 
-const PREVIEW_OBJECT_RE = /previewobject=([a-zA-Z0-9_-]+)/i
-const ASYNC_OBJECT_RE = /FastReport\.Export\.axd\?[^'"\s>]*\bobject=([a-zA-Z0-9_-]+)/i
+const EXPORT_PDF_LINK_RE = /FastReport\.Export\.axd\?([^'"\s<>]*export_pdf=1[^'"\s<>]*)/i
+const PRINT_PDF_LINK_RE = /FastReport\.Export\.axd\?([^'"\s<>]*print_pdf=1[^'"\s<>]*)/i
+const PREPARE_LINK_RE = /FastReport\.Export\.axd\?((?:previewobject|object)=[a-zA-Z0-9_-]+)/i
 
 function decodeText(bytes: Uint8Array): string {
   return new TextDecoder('utf-8').decode(bytes)
@@ -28,17 +29,26 @@ function assertReportPageFound(location: string | null, html: string, key: strin
   }
 }
 
-async function resolvePreviewObjectId(
+function parseQueryStringToRecord(rawQuery: string): Record<string, string> {
+  const cleaned = rawQuery.replaceAll('&amp;', '&')
+  const params = new URLSearchParams(cleaned)
+  const record: Record<string, string> = {}
+  for (const [k, v] of params.entries()) {
+    record[k] = v
+  }
+  return record
+}
+
+async function resolvePreparedHtml(
   session: ErpHttpSession,
   initialHtml: string,
   key: string
 ): Promise<string> {
-  const direct = PREVIEW_OBJECT_RE.exec(initialHtml)?.[1]
-  if (direct) {
-    return direct
+  if (EXPORT_PDF_LINK_RE.test(initialHtml) || PRINT_PDF_LINK_RE.test(initialHtml)) {
+    return initialHtml
   }
-  const asyncObject = ASYNC_OBJECT_RE.exec(initialHtml)?.[1]
-  if (!asyncObject) {
+  const prepareQuery = PREPARE_LINK_RE.exec(initialHtml)?.[1]
+  if (!prepareQuery) {
     throw new McpDomainError(
       'PROTOCOL',
       `ERP report "${key}" did not return a FastReport preview token.`,
@@ -48,39 +58,45 @@ async function resolvePreviewObjectId(
   const prepared = await session.requestRaw({
     method: 'GET',
     path: '/Reporting/FastReport.Export.axd',
-    params: { object: asyncObject },
+    params: parseQueryStringToRecord(prepareQuery),
     accept: 'text/html, */*',
     context: `FastReport prepare (${key})`
   })
-  const preparedHtml = decodeText(prepared.bytes)
-  const previewId = PREVIEW_OBJECT_RE.exec(preparedHtml)?.[1] ?? asyncObject
-  return previewId
+  return decodeText(prepared.bytes)
 }
 
-async function fetchPdfByPreviewId(
+async function fetchPdfFromPreparedHtml(
   session: ErpHttpSession,
-  previewObject: string,
+  preparedHtml: string,
   key: string
 ): Promise<Uint8Array> {
-  const exported = await session.requestRaw({
-    method: 'GET',
-    path: '/Reporting/FastReport.Export.axd',
-    params: { previewobject: previewObject, export_pdf: '1' },
-    accept: 'application/pdf, */*',
-    context: `FastReport export_pdf (${key})`
-  })
-  if (startsWithPdfMagic(exported.bytes)) {
-    return exported.bytes
+  const exportQuery = EXPORT_PDF_LINK_RE.exec(preparedHtml)?.[1]
+  const printQuery = PRINT_PDF_LINK_RE.exec(preparedHtml)?.[1]
+  const candidates = [exportQuery, printQuery].filter((q): q is string => Boolean(q))
+  if (candidates.length === 0) {
+    throw new McpDomainError(
+      'PROTOCOL',
+      `ERP report "${key}" did not expose a PDF export link.`,
+      'Verify PDF export is enabled on the ERP reporting server.'
+    )
   }
-  const printed = await session.requestRaw({
-    method: 'GET',
-    path: '/Reporting/FastReport.Export.axd',
-    params: { previewobject: previewObject, print_pdf: '1' },
-    accept: 'application/pdf, */*',
-    context: `FastReport print_pdf (${key})`
-  })
-  validatePdfBytes(printed.bytes, key)
-  return printed.bytes
+  let lastBytes: Uint8Array = new Uint8Array()
+  for (const rawQuery of candidates) {
+    const res = await session.requestRaw({
+      method: 'GET',
+      path: '/Reporting/FastReport.Export.axd',
+      params: parseQueryStringToRecord(rawQuery),
+      accept: 'application/pdf, */*',
+      followRedirects: true,
+      context: `FastReport PDF export (${key})`
+    })
+    if (startsWithPdfMagic(res.bytes)) {
+      return res.bytes
+    }
+    lastBytes = res.bytes
+  }
+  validatePdfBytes(lastBytes, key)
+  return lastBytes
 }
 
 export async function fetchFastReportPdf(
@@ -106,6 +122,6 @@ export async function fetchFastReportPdf(
   }
   const html = decodeText(page.bytes)
   assertReportPageFound(page.location, html, request.key)
-  const previewObject = await resolvePreviewObjectId(session, html, request.key)
-  return fetchPdfByPreviewId(session, previewObject, request.key)
+  const preparedHtml = await resolvePreparedHtml(session, html, request.key)
+  return fetchPdfFromPreparedHtml(session, preparedHtml, request.key)
 }
