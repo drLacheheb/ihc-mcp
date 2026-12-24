@@ -48,7 +48,7 @@ export class ErpHttpSession {
     this.username = config.username.trim()
     this.password = config.password
     this.timeoutMs = config.timeoutMs ?? 30_000
-    this.userAgent = config.userAgent ?? 'ihc-mcp/0.1.0'
+    this.userAgent = config.userAgent ?? 'ihc-toy/0.1.0'
     this.fetchImpl = config.fetchImpl ?? fetch
   }
 

@@ -168,7 +168,7 @@ export async function publishMcpReleaseAssets(
   const version = await resolvePublishedVersion(input.ref, input.sha, lookup)
   const tag = `v${version}`
   const repo = input.repository ?? REPOSITORY
-  const stagingDir = await mkdtemp(path.join(os.tmpdir(), 'ihc-mcp-pack-'))
+  const stagingDir = await mkdtemp(path.join(os.tmpdir(), 'ihc-toy-pack-'))
   try {
     const assets = await packAllMcpApps({
       appsRoot: input.appsRoot,
@@ -193,7 +193,7 @@ async function writeStepSummary(result: PublishMcpResult, repo: string): Promise
   if (!summaryPath) {
     return
   }
-  const lines = [`## IHC MCP Release Assets (${result.tag})`, '']
+  const lines = [`## IHC Toy Release Assets (${result.tag})`, '']
   for (const asset of result.assets) {
     const url = `https://github.com/${repo}/releases/latest/download/${asset.tarballName}`
     lines.push(`- **${asset.packageName}** (\`${asset.tarballName}\`)`)

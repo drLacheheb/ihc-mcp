@@ -1,8 +1,8 @@
 {
-  "name": "ihc-mcp",
+  "name": "ihc-toy",
   "private": true,
   "type": "module",
-  "description": "Multi-app Clean Architecture monorepo of local MCP servers for IHC ERP workflows",
+  "description": "Multi-app Clean Architecture monorepo of power-user MCP tools and utilities for IHC ERP workflows",
   "scripts": {
     "build": "pnpm -r --if-present build",
     "build:purchase": "pnpm --filter ihc-purchase-mcp build",

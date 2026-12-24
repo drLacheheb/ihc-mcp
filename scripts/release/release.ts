@@ -4,7 +4,7 @@ import { promisify } from 'node:util'
 
 const execute = promisify(execFile)
 
-export const REPOSITORY = 'drLacheheb/ihc-mcp'
+export const REPOSITORY = 'drLacheheb/ihc-toy'
 
 export interface GitHubReleaseInfo {
   readonly sha: string

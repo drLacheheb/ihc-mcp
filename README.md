@@ -1,11 +1,11 @@
-# IHC MCP Suite (`ihc-mcp`)
+# IHC Power-User Toys
 
-Multi-app **pnpm workspace monorepo** of stateless [Model Context Protocol (MCP)](https://modelcontextprotocol.io) stdio servers for **IHC** ERP workflows, built around **Clean Architecture**, **Clean Code**, and **MCP Tool Design**.
+Multi-app **pnpm workspace monorepo** of stateless [Model Context Protocol (MCP)](https://modelcontextprotocol.io) power-user tools for **IHC** ERP workflows, built around **Clean Architecture**, **Clean Code**, and **MCP Tool Design**.
 
 ## Workspace Layout
 
 ```text
-ihc-mcp/
+ihc-toy/
 ├── apps/
 │   └── purchase-mcp/         # Purchase Invoices MCP (ihc-purchase-mcp)
 │       ├── src/
@@ -34,7 +34,7 @@ ihc-mcp/
 ## Quick Start
 
 ```bash
-cd /home/drlacheheb/Developer/ihc-mcp
+cd /home/drlacheheb/Developer/ihc-toy
 pnpm install
 pnpm check
 ```

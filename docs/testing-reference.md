@@ -1,10 +1,10 @@
-# Reference: Testing Craft in `ihc-mcp`
+# Reference: Testing Craft in `ihc-toy`
 
 Testing standards applied across `packages/*` and `apps/*`, combining _Clean Craftsmanship_ (Robert C. Martin) and _Unit Testing Principles, Practices, and Patterns_ (Vladimir Khorikov).
 
 ## Standards Enforced
 
-| Principle                                     | Concrete Practice in `ihc-mcp`                                                                                                                                                                                |
+| Principle                                     | Concrete Practice in `ihc-toy`                                                                                                                                                                                |
 | :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Classical School & In-Memory Fakes**        | Domain logic uses pure output-based unit tests (`test/unit/domain.spec.ts`, `packages/erp-core/test/unit/core.spec.ts`). Use cases run state-based tests against `FakeErpGateway` in `test/mocks/`.           |
 | **Single AAA & Factory Helpers**              | Each `it(...)` performs one Arrange, one Act, and focused assertions. Isolated factory helpers replace shared mutable setup.                                                                                  |

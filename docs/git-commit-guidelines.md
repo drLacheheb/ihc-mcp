@@ -1,6 +1,6 @@
 # Git Commit Guidelines
 
-Every commit in `ihc-mcp` uses a single subject line following a strict subset of the Conventional Commits specification.
+Every commit in `ihc-toy` uses a single subject line following a strict subset of the Conventional Commits specification.
 
 ## Rules
 

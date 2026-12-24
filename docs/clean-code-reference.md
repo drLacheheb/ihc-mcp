@@ -1,6 +1,6 @@
-# Reference: Clean Code in `ihc-mcp`
+# Reference: Clean Code in `ihc-toy`
 
-Automated code-quality limits and review standards enforced across every workspace in `ihc-mcp`, grounded in Robert C. Martin's _Clean Code_.
+Automated code-quality limits and review standards enforced across every workspace in `ihc-toy`, grounded in Robert C. Martin's _Clean Code_.
 
 ## Automated Enforcement
 

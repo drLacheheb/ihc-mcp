@@ -1,6 +1,6 @@
-# Reference: Clean Architecture in `ihc-mcp`
+# Reference: Clean Architecture in `ihc-toy`
 
-Concrete architectural rules applied across every MCP server app and shared package in `ihc-mcp`, following Robert C. Martin's _Clean Architecture_.
+Concrete architectural rules applied across every MCP server app and shared package in `ihc-toy`, following Robert C. Martin's _Clean Architecture_.
 
 ## Core Principles
 

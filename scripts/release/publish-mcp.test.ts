@@ -18,7 +18,7 @@ const PUBLISHED = {
 }
 
 async function createTempAppsRoot(): Promise<string> {
-  const root = await mkdtemp(path.join(os.tmpdir(), 'ihc-mcp-release-test-'))
+  const root = await mkdtemp(path.join(os.tmpdir(), 'ihc-toy-release-test-'))
   const appDir = path.join(root, 'purchase-mcp')
   await mkdir(appDir, { recursive: true })
   await writeFile(

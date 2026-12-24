@@ -1,6 +1,6 @@
 # IHC Purchase Invoice MCP Server (`ihc-purchase-mcp`)
 
-Stateless [Model Context Protocol (MCP)](https://modelcontextprotocol.io) stdio server inside the `ihc-mcp` monorepo connecting AI assistants (Antigravity, Claude Desktop, Claude Code, Cursor) directly to the IHC ERP to look up suppliers/items, validate totals, create/update/delete **Purchase Invoices**, and download official invoice & inventory receipt **PDFs** (`fr`, `ar`, `en`).
+Stateless [Model Context Protocol (MCP)](https://modelcontextprotocol.io) stdio server inside the `ihc-toy` monorepo connecting AI assistants (Antigravity, Claude Desktop, Claude Code, Cursor) directly to the IHC ERP to look up suppliers/items, validate totals, create/update/delete **Purchase Invoices**, and download official invoice & inventory receipt **PDFs** (`fr`, `ar`, `en`).
 
 ## Install & Update (GitHub Releases — Recommended)
 
@@ -9,7 +9,7 @@ Every stable GitHub Release (`vMAJOR.MINOR.PATCH`) automatically attaches a stan
 Requires **Node.js `>= 22`** on Linux, macOS, or Windows. Install once (and re-run the same command to update):
 
 ```bash
-npm install -g https://github.com/drLacheheb/ihc-mcp/releases/latest/download/ihc-purchase-mcp.tgz
+npm install -g https://github.com/drLacheheb/ihc-toy/releases/latest/download/ihc-purchase-mcp.tgz
 ```
 
 Then add `ihc-purchase` to your AI client's MCP config (`~/.gemini/config/mcp_config.json` on Linux/macOS, `%USERPROFILE%\.gemini\config\mcp_config.json` on Windows, `claude_desktop_config.json`, or `.cursor/mcp.json`):

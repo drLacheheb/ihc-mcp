@@ -1,4 +1,4 @@
-# Reference: MCP Tool Design in `ihc-mcp`
+# Reference: MCP Tool Design in `ihc-toy`
 
 Design contract for every Model Context Protocol server in `apps/*`, aligned with the MCP Specification, Anthropic's tool design guidelines, and Clean Architecture.
 

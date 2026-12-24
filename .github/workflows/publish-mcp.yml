@@ -12,12 +12,12 @@ jobs:
   release-assets:
     name: Build, verify, and attach MCP .tgz bundles to GitHub Release
     if: >-
-      github.repository == 'drLacheheb/ihc-mcp' &&
+      github.repository == 'drLacheheb/ihc-toy' &&
       github.ref_type == 'tag' &&
       startsWith(github.ref, 'refs/tags/v') &&
       (github.event_name != 'release' || !github.event.release.prerelease)
     runs-on: ubuntu-24.04
-    concurrency: ihc-mcp-release-assets
+    concurrency: ihc-toy-release-assets
     timeout-minutes: 10
     permissions:
       contents: write
