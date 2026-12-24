@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "skipLibCheck": true
   },
-  "include": ["eslint.config.ts", "test-length.config.ts"]
+  "include": ["eslint.config.ts", "test-length.config.ts", "scripts/release/**/*.ts"]
 }

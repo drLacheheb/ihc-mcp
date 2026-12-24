@@ -5,6 +5,12 @@
   "description": "Stateless Model Context Protocol (MCP) server for looking up ERP data, validating totals, and creating IHC Purchase Invoices",
   "license": "MIT",
   "type": "module",
+  "homepage": "https://github.com/drLacheheb/ihc-mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/drLacheheb/ihc-mcp.git",
+    "directory": "apps/purchase-mcp"
+  },
   "engines": {
     "node": ">=22"
   },

@@ -6,7 +6,9 @@
   "scripts": {
     "build": "pnpm -r --if-present build",
     "build:purchase": "pnpm --filter ihc-purchase-mcp build",
-    "test": "pnpm -r --if-present test",
+    "release:pack": "pnpm build && node scripts/release/publish-mcp.ts --pack-only --out release",
+    "test": "pnpm -r --if-present test && pnpm test:automation",
+    "test:automation": "node --test scripts/release/*.test.ts",
     "test:coverage": "pnpm -r --if-present test:coverage",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix --max-warnings=0",

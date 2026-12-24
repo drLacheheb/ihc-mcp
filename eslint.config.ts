@@ -16,7 +16,7 @@ const typeCheckedConfigs = [
 }))
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/node_modules/**', '**/coverage/**']),
+  globalIgnores(['**/dist/**', '**/node_modules/**', '**/coverage/**', 'release/**']),
   js.configs.recommended,
   ...typeCheckedConfigs,
   {
@@ -68,7 +68,7 @@ export default defineConfig(
     }
   },
   {
-    files: ['apps/**/*.ts', 'packages/**/*.ts'],
+    files: ['apps/**/*.ts', 'packages/**/*.ts', 'scripts/release/**/*.ts'],
     ignores: ['**/*.config.*', '**/*.d.ts'],
     rules: {
       complexity: ['error', 10],
@@ -92,7 +92,7 @@ export default defineConfig(
     }
   },
   {
-    files: ['apps/*/test/**/*.ts', 'packages/*/test/**/*.ts'],
+    files: ['apps/*/test/**/*.ts', 'packages/*/test/**/*.ts', 'scripts/release/**/*.ts'],
     plugins: { tests: { rules: { length: testLength } } },
     rules: { 'tests/length': 'error' }
   },
