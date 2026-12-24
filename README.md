@@ -23,7 +23,8 @@ ihc-mcp/
 │   └── mcp-kit/              # @ihc/mcp-kit — structuredToolResult, executeTool,
 │                             #   safety annotations, userPromptResult, esbuild bundler
 ├── docs/                     # Engineering references (Clean Architecture, Clean Code, MCP, Testing, Git)
-├── .github/workflows/ci.yml  # CI gate (format, typecheck, lint, tests, build)
+├── scripts/release/          # Multi-app GitHub Release + local .tgz pack automation
+├── .github/workflows/        # CI verification + GitHub Release asset publisher
 ├── eslint.config.ts          # Enforces Clean Code + Clean Architecture boundaries across all apps/*
 ├── test-length.config.ts     # Enforces 40-line helper / 60-line test limits
 ├── pnpm-workspace.yaml
@@ -54,9 +55,11 @@ See [apps/purchase-mcp/README.md](apps/purchase-mcp/README.md) for the full Anti
 | `pnpm format` / `pnpm format:check` | Format or verify Prettier style across the monorepo                        |
 | `pnpm typecheck`                    | Run `tsc --noEmit` in every package/app + root ESLint (`--max-warnings=0`) |
 | `pnpm lint`                         | Run ESLint with Clean Code and Clean Architecture boundary enforcement     |
-| `pnpm test`                         | Run Vitest suites across all `packages/*` and `apps/*`                     |
+| `pnpm test`                         | Run Vitest suites across all `packages/*` and `apps/*` + release tests     |
+| `pnpm test:automation`              | Run `node:test` suites for `scripts/release/`                              |
 | `pnpm test:coverage`                | Run Vitest suites with V8 code coverage reports                            |
 | `pnpm build`                        | Build standalone single-file `dist/index.js` bundles for every app         |
+| `pnpm release:pack`                 | Build and pack `release/<app>.tgz` + `.sha256` locally for every app       |
 | `pnpm check`                        | Full verification gate (`format:check`, `typecheck`, `test`, `build`)      |
 
 ## Adding a New IHC MCP App (e.g. `apps/inventory-mcp` or `apps/hr-mcp`)
