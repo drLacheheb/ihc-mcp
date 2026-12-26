@@ -25,15 +25,14 @@ import {
 } from '../domain'
 import { probeErpConnection } from './erp-connection'
 import { downloadErpReportPdf, lookupLinkedInventoryReceiptId } from './erp-reports'
+import { searchErpItems, searchErpSuppliers } from './erp-search'
 import {
   buildReferenceEndpoint,
   mapDeleteResponse,
   mapInventoryDocResponse,
-  mapItemOption,
   mapLookupOption,
   mapRedundancyResponse,
   mapSubmitResponse,
-  mapSupplierOption,
   mapUomOption
 } from './purchase-mappers'
 
@@ -63,17 +62,11 @@ export class HttpErpGateway implements IErpGateway {
     return probeErpConnection(this.session, this.dryRun)
   }
 
-  async searchSuppliers(query: {
+  searchSuppliers(query: {
     text?: string | undefined
     contactId?: number | undefined
   }): Promise<ErpSupplierOption[]> {
-    const raw = await this.session.requestJson({
-      method: 'GET',
-      path: '/Lookup2/ContactsSupplier',
-      params: { text: query.text ?? '', cId: query.contactId },
-      context: 'Lookup2/ContactsSupplier'
-    })
-    return asArray(raw).map(mapSupplierOption)
+    return searchErpSuppliers(this.session, query)
   }
 
   async getContactDefaults(input: {
@@ -101,22 +94,8 @@ export class HttpErpGateway implements IErpGateway {
     )
   }
 
-  async searchItems(query: SearchItemsQuery): Promise<ErpItemOption[]> {
-    const isWh = query.warehouseId !== undefined
-    const raw = await this.session.requestJson({
-      method: 'GET',
-      path: isWh ? '/Item/WarehouseItemApLookup' : '/Item/ApItemLookup',
-      params: isWh
-        ? { text: query.text ?? '', warehouseId: query.warehouseId, cId: query.itemId }
-        : {
-            text: query.text ?? '',
-            cId: query.itemId,
-            isServiceItem: query.onlyServiceItems ? 'true' : undefined,
-            isInventoryItem: query.onlyInventoryItems ? 'true' : undefined
-          },
-      context: isWh ? 'Item/WarehouseItemApLookup' : 'Item/ApItemLookup'
-    })
-    return asArray(raw).map(mapItemOption)
+  searchItems(query: SearchItemsQuery): Promise<ErpItemOption[]> {
+    return searchErpItems(this.session, query)
   }
 
   async getItemUoms(input: {

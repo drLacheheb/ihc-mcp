@@ -102,7 +102,7 @@ function handleAuthorizedRoute(url: URL, init: RequestInit | undefined): Respons
   if (pathname === '/Lookup2/BranchesList') {
     return jsonResponse([{ Id: 1, Name: 'IHC', Code: 'BR01' }])
   }
-  if (pathname === '/Lookup2/ContactsSupplier') {
+  if (pathname === '/Contact/ContactsSupplierAll') {
     return jsonResponse([
       { Id: 42, Name: 'PharmaDist DZ', Code: 'SUP-042', Organization: 'PharmaDist' }
     ])

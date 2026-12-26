@@ -152,8 +152,15 @@ async function runLookupItems(
   if (!input.includeUomsAndPrice || !target) {
     return { count: items.length, items }
   }
-  const pricing = await resolveItemPricing(erp, target, input.uomId)
-  return { count: items.length, items, ...pricing }
+  const [pricing, detailed] = await Promise.all([
+    resolveItemPricing(erp, target, input.uomId),
+    input.itemId === undefined && input.warehouseId === undefined
+      ? erp.searchItems({ itemId: target.id })
+      : Promise.resolve([])
+  ])
+  const hydrated = detailed[0]
+  const finalItems = hydrated ? items.map((i) => (i.id === hydrated.id ? hydrated : i)) : items
+  return { count: finalItems.length, items: finalItems, ...pricing }
 }
 
 async function runLookupReference(
