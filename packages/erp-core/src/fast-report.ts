@@ -13,9 +13,64 @@ export interface FastReportPdfRequest {
 const EXPORT_PDF_LINK_RE = /FastReport\.Export\.axd\?([^'"\s<>]*export_pdf=1[^'"\s<>]*)/i
 const PRINT_PDF_LINK_RE = /FastReport\.Export\.axd\?([^'"\s<>]*print_pdf=1[^'"\s<>]*)/i
 const PREPARE_LINK_RE = /FastReport\.Export\.axd\?((?:previewobject|object)=[a-zA-Z0-9_-]+)/i
+const SUBKEY_SELECT_RE = /<select\b[^>]*\bname\s*=\s*["']subKey["'][^>]*>([\s\S]*?)<\/select>/i
+const OPTION_TAG_RE = /<option\b([^>]*)>/gi
+const HIDDEN_INPUT_RE = /<input\b[^>]*>/gi
+const ATTR_NAME_RE = /\bname\s*=\s*(?:"([^"]*)"|'([^']*)')/i
+const ATTR_VALUE_RE = /\bvalue\s*=\s*(?:"([^"]*)"|'([^']*)')/i
+const ATTR_TYPE_RE = /\btype\s*=\s*(?:"([^"]*)"|'([^']*)')/i
+
+interface SubKeySelectInfo {
+  readonly values: readonly string[]
+  readonly selectedValue: string
+}
 
 function decodeText(bytes: Uint8Array): string {
   return new TextDecoder('utf-8').decode(bytes)
+}
+
+function readAttr(regex: RegExp, text: string): string | null {
+  const match = regex.exec(text)
+  if (!match) {
+    return null
+  }
+  return match[1] ?? match[2] ?? ''
+}
+
+function parseSubKeySelect(html: string): SubKeySelectInfo | null {
+  const inner = SUBKEY_SELECT_RE.exec(html)?.[1]
+  if (inner === undefined) {
+    return null
+  }
+  const values: string[] = []
+  let explicitSelected: string | null = null
+  for (const match of inner.matchAll(OPTION_TAG_RE)) {
+    const attrs = match[1] ?? ''
+    const val = (readAttr(ATTR_VALUE_RE, attrs) ?? '').toLowerCase()
+    values.push(val)
+    if (/\bselected\b/i.test(attrs)) {
+      explicitSelected = val
+    }
+  }
+  if (values.length === 0) {
+    return null
+  }
+  return { values, selectedValue: explicitSelected ?? values[0] ?? '' }
+}
+
+function extractHiddenInputs(html: string): URLSearchParams {
+  const form = new URLSearchParams()
+  for (const match of html.matchAll(HIDDEN_INPUT_RE)) {
+    const tag = match[0]
+    if ((readAttr(ATTR_TYPE_RE, tag) ?? '').toLowerCase() !== 'hidden') {
+      continue
+    }
+    const name = readAttr(ATTR_NAME_RE, tag)
+    if (name) {
+      form.set(name, readAttr(ATTR_VALUE_RE, tag) ?? '')
+    }
+  }
+  return form
 }
 
 function assertReportPageFound(location: string | null, html: string, key: string): void {
@@ -99,6 +154,40 @@ async function fetchPdfFromPreparedHtml(
   return lastBytes
 }
 
+async function selectLanguageTemplate(
+  session: ErpHttpSession,
+  params: {
+    readonly key: string
+    readonly query: Record<string, string | number | undefined>
+    readonly html: string
+    readonly language: FastReportLanguage | undefined
+  }
+): Promise<string> {
+  if (!params.language) {
+    return params.html
+  }
+  const targetValue = params.language === 'en' ? '' : params.language
+  const select = parseSubKeySelect(params.html)
+  if (!select || select.selectedValue === targetValue || !select.values.includes(targetValue)) {
+    return params.html
+  }
+  const form = extractHiddenInputs(params.html)
+  form.set('__EVENTTARGET', 'subKey')
+  form.set('__EVENTARGUMENT', '')
+  form.set('subKey', targetValue)
+  const post = await session.requestRaw({
+    method: 'POST',
+    path: '/Reporting/Report.aspx',
+    params: params.query,
+    formBody: form.toString(),
+    accept: 'text/html, application/xhtml+xml, */*',
+    context: `Reporting/Report.aspx postback (${params.key}:${params.language})`
+  })
+  const postHtml = decodeText(post.bytes)
+  assertReportPageFound(post.location, postHtml, params.key)
+  return postHtml
+}
+
 export async function fetchFastReportPdf(
   session: ErpHttpSession,
   request: FastReportPdfRequest
@@ -106,9 +195,6 @@ export async function fetchFastReportPdf(
   const query: Record<string, string | number | undefined> = {
     key: request.key,
     ...request.params
-  }
-  if (request.language === 'fr' || request.language === 'ar') {
-    query.subkey = request.language
   }
   const page = await session.requestRaw({
     method: 'GET',
@@ -120,8 +206,14 @@ export async function fetchFastReportPdf(
   if (startsWithPdfMagic(page.bytes)) {
     return page.bytes
   }
-  const html = decodeText(page.bytes)
-  assertReportPageFound(page.location, html, request.key)
-  const preparedHtml = await resolvePreparedHtml(session, html, request.key)
+  const initialHtml = decodeText(page.bytes)
+  assertReportPageFound(page.location, initialHtml, request.key)
+  const selectedHtml = await selectLanguageTemplate(session, {
+    key: request.key,
+    query,
+    html: initialHtml,
+    language: request.language
+  })
+  const preparedHtml = await resolvePreparedHtml(session, selectedHtml, request.key)
   return fetchPdfFromPreparedHtml(session, preparedHtml, request.key)
 }

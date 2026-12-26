@@ -38,33 +38,37 @@ function readFormBody(init: RequestInit | undefined): URLSearchParams {
   return new URLSearchParams(raw)
 }
 
-function handleReportRoute(url: URL): Response | null {
-  if (url.pathname === '/TbApInvoice/MastersQuery') {
-    return jsonResponse({ MiniMasters: [{ Id: 8471, InvDocNum: 12, InvBF: 30 }] })
-  }
-  if (url.pathname === '/InventoryDailyTransactionsList/QueryMasters') {
-    return jsonResponse({ MiniMasters: [{ Id: 4401, Dn: 12, Bf: 30 }] })
-  }
-  if (url.pathname === '/Reporting/Report.aspx') {
-    return new Response(
-      "<html><script>frRequestServer('FastReport.Export.axd?previewobject=prev-xyz');</script></html>",
-      { status: 200, headers: { 'content-type': 'text/html' } }
-    )
-  }
+function renderReportPageHtml(selected: string): string {
+  const opt = (val: string, label: string) =>
+    `<option${selected === val ? ' selected="selected"' : ''} value="${val}">${label}</option>`
+  const preview = `prev-${selected || 'en'}`
+  return [
+    '<html><form>',
+    '<input type="hidden" name="__VIEWSTATE" value="vs-token" />',
+    '<input type="hidden" name="__EVENTVALIDATION" value="ev-token" />',
+    `<select name="subKey">${opt('', 'default')}${opt('ar', 'AR')}${opt('fr', 'FR')}</select>`,
+    `<script>frRequestServer('FastReport.Export.axd?previewobject=${preview}');</script>`,
+    '</form></html>'
+  ].join('')
+}
+
+function handleFastReportExport(url: URL): Response | null {
   if (url.pathname === '/Reporting/FastReport.Export.axd') {
+    const preview = url.searchParams.get('previewobject') ?? 'prev-ar'
     if (url.searchParams.get('export_pdf') === '1') {
       return new Response(null, {
         status: 302,
-        headers: { location: '/FastReport.Export.axd?ID=dl-99&displayinline=False' }
+        headers: { location: `/FastReport.Export.axd?ID=dl-${preview}&displayinline=False` }
       })
     }
     return new Response(
-      "window.open('FastReport.Export.axd?previewobject=prev-xyz&export_pdf=1&s=2503')",
+      `window.open('FastReport.Export.axd?previewobject=${preview}&export_pdf=1&s=2503')`,
       { status: 200, headers: { 'content-type': 'text/html' } }
     )
   }
-  if (url.pathname === '/FastReport.Export.axd' && url.searchParams.get('ID') === 'dl-99') {
-    return new Response('%PDF-1.5\n%ERP-PDF\n%%EOF', {
+  if (url.pathname === '/FastReport.Export.axd') {
+    const id = url.searchParams.get('ID') ?? 'unknown'
+    return new Response(`%PDF-1.5\n%${id}\n%%EOF`, {
       status: 200,
       headers: { 'content-type': 'application/pdf' }
     })
@@ -72,8 +76,25 @@ function handleReportRoute(url: URL): Response | null {
   return null
 }
 
+function handleReportRoute(url: URL, init: RequestInit | undefined): Response | null {
+  if (url.pathname === '/TbApInvoice/MastersQuery') {
+    return jsonResponse({ MiniMasters: [{ Id: 8471, InvDocNum: 12, InvBF: 30 }] })
+  }
+  if (url.pathname === '/InventoryDailyTransactionsList/QueryMasters') {
+    return jsonResponse({ MiniMasters: [{ Id: 4401, Dn: 12, Bf: 30 }] })
+  }
+  if (url.pathname === '/Reporting/Report.aspx') {
+    const selected = init?.method === 'POST' ? (readFormBody(init).get('subKey') ?? '') : 'ar'
+    return new Response(renderReportPageHtml(selected), {
+      status: 200,
+      headers: { 'content-type': 'text/html' }
+    })
+  }
+  return handleFastReportExport(url)
+}
+
 function handleAuthorizedRoute(url: URL, init: RequestInit | undefined): Response {
-  const reportResp = handleReportRoute(url)
+  const reportResp = handleReportRoute(url, init)
   if (reportResp) {
     return reportResp
   }
@@ -233,22 +254,34 @@ describe('HttpErpGateway', () => {
     const invId = await gw.findLinkedInventoryTransactionId(8471)
     expect(invId).toBe(4401)
 
-    const bytes = await gw.downloadReportPdf({
+    const frBytes = await gw.downloadReportPdf({
       documentType: 'inventory_receipt',
       recordId: invId ?? 0,
       language: 'fr'
     })
-    expect(new TextDecoder().decode(bytes)).toContain('%PDF-1.5')
+    const enBytes = await gw.downloadReportPdf({
+      documentType: 'invoice',
+      recordId: 8471,
+      language: 'en'
+    })
+    const arBytes = await gw.downloadReportPdf({
+      documentType: 'invoice',
+      recordId: 8471,
+      language: 'ar'
+    })
+    expect(new TextDecoder().decode(frBytes)).toContain('%dl-prev-fr')
+    expect(new TextDecoder().decode(enBytes)).toContain('%dl-prev-en')
+    expect(new TextDecoder().decode(arBytes)).toContain('%dl-prev-ar')
 
     const outDir = await mkdtemp(join(tmpdir(), 'ihc-pdf-'))
     tempDirs.push(outDir)
     const saved = await new NodeLocalFileGateway().writeDownload({
       outputDir: outDir,
       filename: 'receipt-4401.pdf',
-      bytes,
+      bytes: frBytes,
       contentType: 'application/pdf'
     })
-    expect(saved.sizeBytes).toBe(bytes.byteLength)
+    expect(saved.sizeBytes).toBe(frBytes.byteLength)
     expect(saved.savedPath).toContain('receipt-4401.pdf')
   })
 })
